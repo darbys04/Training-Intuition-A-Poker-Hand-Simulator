@@ -1,0 +1,110 @@
+---
+title: "Win Probability Simulations"
+author: "Anna Hale"
+date: "2026-11-24"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## One Hand Against Another Player
+```{r}
+simulate_win <- function(hand, deck, reps){
+  hand_order <- c("High Card", "One Pair", "Two Pair", "Three of a Kind", "Straight", "Flush", "Full House", "Four of a Kind", "Straight Flush", "Royal Flush")
+  remaining <- anti_join(deck, hand, by = c("rank", "suit"))
+  results <- replicate(reps, {
+    cards <- draw(remaining, 5)
+    board <- cards[3:5, ]
+    mine <- rbind(hand, board)
+    theirs <- rbind(cards[1:2, ], board)
+    my_value <- hand_score(mine)[[1]]
+    their_value <- hand_score(theirs)[[1]]
+    if (my_value != their_value) {
+       if (match(my_value, hand_order) > match(their_value, hand_order)) {
+        "Win"
+      } else {
+        "Loss"
+      }
+    } else {
+      winner <- Tie_Breaker(mine, theirs, my_value)
+      if (is.character(winner)) {
+        "Tie"
+      } else if (identical(winner, mine)) {
+        "Win"
+      } else {
+        "Loss"
+      }
+    }
+  })
+
+  data.frame(outcome = factor(results, levels = c("Win", "Tie", "Loss"))) |>
+    count(outcome, .drop = FALSE) |>
+    mutate(probability = n / reps)
+}
+```
+
+## Example hands
+```{r}
+# pocket aces 
+aces <- data.frame(rank = c(14, 14), suit = c("heart", "spade"))
+aces_sim <- simulate_win(aces, deck, reps = 2000)
+ggplot(aces_sim, aes(x = outcome, y = probability, fill = outcome)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * probability)), vjust = -0.4) + 
+  scale_fill_manual(values = c(Win = "#2a78d6", Tie = "#898781", Loss = "#e34948")) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "2 Aces", x = NULL, y = "Probability") +
+  theme_minimal()
+```
+```{r}
+# pocket twos 
+twos <- data.frame(rank = c(2, 2), suit = c("heart", "spade"))
+twos_sim <- simulate_win(twos, deck, reps = 2000)
+ggplot(twos_sim, aes(x = outcome, y = probability, fill = outcome)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * probability)), vjust = -0.4) + 
+  scale_fill_manual(values = c(Win = "#2a78d6", Tie = "#898781", Loss = "#e34948")) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "2 Twos", x = NULL, y = "Probability") +
+  theme_minimal()
+```
+```{r}
+# jack-ten suited 
+j_10 <- data.frame(rank = c(11, 10), suit = c("heart", "heart"))
+j10_sim <- simulate_win(j_10, deck, reps = 2000)
+ggplot(j10_sim, aes(x = outcome, y = probability, fill = outcome)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * probability)), vjust = -0.4) + 
+  scale_fill_manual(values = c(Win = "#2a78d6", Tie = "#898781", Loss = "#e34948")) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "Jack and 10 of Same Suit", x = NULL, y = "Probability") +
+  theme_minimal()
+```
+```{r}
+# jack-ten offsuit 
+j_10_off <- data.frame(rank = c(11, 10), suit = c("heart", "heart"))
+j10_off_sim <- simulate_win(j_10_off, deck, reps = 2000)
+ggplot(j10_off_sim, aes(x = outcome, y = probability, fill = outcome)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * probability)), vjust = -0.4) + 
+  scale_fill_manual(values = c(Win = "#2a78d6", Tie = "#898781", Loss = "#e34948")) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "Jack and 10 of Different Suits", x = NULL, y = "Probability") +
+  theme_minimal()
+```
+```{r}
+# 3 and 9 different suits
+three_nine <- data.frame(rank = c(3, 9), suit = c("heart", "club"))
+sim_39 <- simulate_win(three_nine, deck, reps = 2000)
+ggplot(j10_sim, aes(x = outcome, y = probability, fill = outcome)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * probability)), vjust = -0.4) + 
+  scale_fill_manual(values = c(Win = "#2a78d6", Tie = "#898781", Loss = "#e34948")) +
+  scale_y_continuous(limits = c(0, 1.08)) +
+  labs(title = "3 and 9 of Different Suits", x = NULL, y = "Probability") +
+  theme_minimal()
+```
+
+
